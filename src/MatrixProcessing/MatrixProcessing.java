@@ -2,10 +2,14 @@
 package MatrixProcessing;
 
 import java.math.BigDecimal;
+import java.math.MathContext;
+import java.math.RoundingMode;
 import java.util.Locale;
 import java.util.Scanner;
 
 public class MatrixProcessing {
+
+    private static final MathContext MATH_CONTEXT = MathContext.DECIMAL128;
 
     public static void main(String[] args) {
 
@@ -31,6 +35,8 @@ public class MatrixProcessing {
 
                 case 5 -> calculateMatrixDeterminant(scanner);
 
+                case 6 -> calculateInverseMatrix(scanner);
+
                 case 0 -> {
                     return;
                 }
@@ -49,6 +55,7 @@ public class MatrixProcessing {
         System.out.println("3. Multiply matrices");
         System.out.println("4. Transpose matrix");
         System.out.println("5. Calculate a determinant");
+        System.out.println("6. Inverse matrix");
         System.out.println("0. Exit");
     }
 
@@ -153,6 +160,34 @@ public class MatrixProcessing {
         );
     }
 
+    private static void calculateInverseMatrix(Scanner scanner) {
+
+        Matrix matrix = Matrix.readFrom(scanner, "");
+
+        if (!matrix.isSquare()) {
+            System.out.println("The operation cannot be performed.");
+            return;
+        }
+
+        BigDecimal determinant = matrix.calculateDeterminant();
+
+        if (determinant.compareTo(BigDecimal.ZERO) == 0) {
+
+            System.out.println("This matrix doesn't have an inverse.");
+            return;
+        }
+
+        Matrix inverseMatrix = matrix.calculateInverse();
+
+        if (inverseMatrix == null) {
+            System.out.println("This matrix doesn't have an inverse.");
+            return;
+        }
+
+        System.out.println("The result is:");
+        inverseMatrix.printRounded(2);
+    }
+
     private static void printResult(Matrix resultMatrix) {
 
         System.out.println("The result is:");
@@ -201,7 +236,9 @@ public class MatrixProcessing {
 
             for (int rowIndex = 0; rowIndex < rowCount; rowIndex++) {
 
-                for (int columnIndex = 0; columnIndex < columnCount; columnIndex++) {
+                for (int columnIndex = 0;
+                     columnIndex < columnCount;
+                     columnIndex++) {
 
                     matrix.elements[rowIndex][columnIndex] =
                             scanner.nextBigDecimal();
@@ -233,7 +270,9 @@ public class MatrixProcessing {
 
             for (int rowIndex = 0; rowIndex < rowCount; rowIndex++) {
 
-                for (int columnIndex = 0; columnIndex < columnCount; columnIndex++) {
+                for (int columnIndex = 0;
+                     columnIndex < columnCount;
+                     columnIndex++) {
 
                     resultMatrix.elements[rowIndex][columnIndex] =
                             elements[rowIndex][columnIndex]
@@ -250,7 +289,9 @@ public class MatrixProcessing {
 
             for (int rowIndex = 0; rowIndex < rowCount; rowIndex++) {
 
-                for (int columnIndex = 0; columnIndex < columnCount; columnIndex++) {
+                for (int columnIndex = 0;
+                     columnIndex < columnCount;
+                     columnIndex++) {
 
                     resultMatrix.elements[rowIndex][columnIndex] =
                             elements[rowIndex][columnIndex].multiply(constant);
@@ -277,7 +318,9 @@ public class MatrixProcessing {
 
                         sum = sum.add(
                                 elements[rowIndex][index]
-                                        .multiply(otherMatrix.elements[index][columnIndex])
+                                        .multiply(
+                                                otherMatrix.elements[index][columnIndex]
+                                        )
                         );
                     }
 
@@ -381,30 +424,40 @@ public class MatrixProcessing {
             BigDecimal previousPivot = BigDecimal.ONE;
             int determinantSign = 1;
 
-            for (int pivotIndex = 0; pivotIndex < rowCount - 1; pivotIndex++) {
+            for (int pivotIndex = 0;
+                 pivotIndex < rowCount - 1;
+                 pivotIndex++) {
 
-                if (workingElements[pivotIndex][pivotIndex]
+                int pivotRow = pivotIndex;
+
+                for (int candidateRow = pivotIndex + 1;
+                     candidateRow < rowCount;
+                     candidateRow++) {
+
+                    if (workingElements[candidateRow][pivotIndex].abs()
+                            .compareTo(
+                                    workingElements[pivotRow][pivotIndex].abs()
+                            ) > 0) {
+
+                        pivotRow = candidateRow;
+                    }
+                }
+
+                if (workingElements[pivotRow][pivotIndex]
                         .compareTo(BigDecimal.ZERO) == 0) {
 
-                    int replacementRow = pivotIndex + 1;
+                    return BigDecimal.ZERO;
+                }
 
-                    while (replacementRow < rowCount
-                            && workingElements[replacementRow][pivotIndex]
-                            .compareTo(BigDecimal.ZERO) == 0) {
+                if (pivotRow != pivotIndex) {
 
-                        replacementRow++;
-                    }
-
-                    if (replacementRow == rowCount) {
-                        return BigDecimal.ZERO;
-                    }
-
-                    BigDecimal[] temporaryRow = workingElements[pivotIndex];
+                    BigDecimal[] temporaryRow =
+                            workingElements[pivotIndex];
 
                     workingElements[pivotIndex] =
-                            workingElements[replacementRow];
+                            workingElements[pivotRow];
 
-                    workingElements[replacementRow] = temporaryRow;
+                    workingElements[pivotRow] = temporaryRow;
 
                     determinantSign *= -1;
                 }
@@ -430,10 +483,14 @@ public class MatrixProcessing {
                                         );
 
                         workingElements[rowIndex][columnIndex] =
-                                numerator.divide(previousPivot);
+                                numerator.divide(
+                                        previousPivot,
+                                        MATH_CONTEXT
+                                );
                     }
 
-                    workingElements[rowIndex][pivotIndex] = BigDecimal.ZERO;
+                    workingElements[rowIndex][pivotIndex] =
+                            BigDecimal.ZERO;
                 }
 
                 previousPivot = pivot;
@@ -447,6 +504,143 @@ public class MatrixProcessing {
             }
 
             return determinant;
+        }
+
+        private Matrix calculateInverse() {
+
+            int augmentedColumnCount = columnCount * 2;
+
+            BigDecimal[][] augmentedElements =
+                    new BigDecimal[rowCount][augmentedColumnCount];
+
+            for (int rowIndex = 0; rowIndex < rowCount; rowIndex++) {
+
+                for (int columnIndex = 0;
+                     columnIndex < augmentedColumnCount;
+                     columnIndex++) {
+
+                    if (columnIndex < columnCount) {
+
+                        augmentedElements[rowIndex][columnIndex] =
+                                elements[rowIndex][columnIndex];
+
+                    } else if (columnIndex - columnCount == rowIndex) {
+
+                        augmentedElements[rowIndex][columnIndex] =
+                                BigDecimal.ONE;
+
+                    } else {
+
+                        augmentedElements[rowIndex][columnIndex] =
+                                BigDecimal.ZERO;
+                    }
+                }
+            }
+
+            for (int pivotIndex = 0;
+                 pivotIndex < rowCount;
+                 pivotIndex++) {
+
+                int pivotRow = pivotIndex;
+
+                for (int candidateRow = pivotIndex + 1;
+                     candidateRow < rowCount;
+                     candidateRow++) {
+
+                    if (augmentedElements[candidateRow][pivotIndex].abs()
+                            .compareTo(
+                                    augmentedElements[pivotRow][pivotIndex].abs()
+                            ) > 0) {
+
+                        pivotRow = candidateRow;
+                    }
+                }
+
+                if (augmentedElements[pivotRow][pivotIndex]
+                        .compareTo(BigDecimal.ZERO) == 0) {
+
+                    return null;
+                }
+
+                if (pivotRow != pivotIndex) {
+
+                    BigDecimal[] temporaryRow =
+                            augmentedElements[pivotIndex];
+
+                    augmentedElements[pivotIndex] =
+                            augmentedElements[pivotRow];
+
+                    augmentedElements[pivotRow] = temporaryRow;
+                }
+
+                BigDecimal pivot =
+                        augmentedElements[pivotIndex][pivotIndex];
+
+                for (int columnIndex = 0;
+                     columnIndex < augmentedColumnCount;
+                     columnIndex++) {
+
+                    augmentedElements[pivotIndex][columnIndex] =
+                            augmentedElements[pivotIndex][columnIndex]
+                                    .divide(pivot, MATH_CONTEXT);
+                }
+
+                augmentedElements[pivotIndex][pivotIndex] =
+                        BigDecimal.ONE;
+
+                for (int rowIndex = 0;
+                     rowIndex < rowCount;
+                     rowIndex++) {
+
+                    if (rowIndex == pivotIndex) {
+                        continue;
+                    }
+
+                    BigDecimal eliminationFactor =
+                            augmentedElements[rowIndex][pivotIndex];
+
+                    if (eliminationFactor.compareTo(BigDecimal.ZERO) == 0) {
+                        continue;
+                    }
+
+                    for (int columnIndex = 0;
+                         columnIndex < augmentedColumnCount;
+                         columnIndex++) {
+
+                        BigDecimal subtractionValue =
+                                eliminationFactor.multiply(
+                                        augmentedElements[pivotIndex][columnIndex],
+                                        MATH_CONTEXT
+                                );
+
+                        augmentedElements[rowIndex][columnIndex] =
+                                augmentedElements[rowIndex][columnIndex]
+                                        .subtract(
+                                                subtractionValue,
+                                                MATH_CONTEXT
+                                        );
+                    }
+
+                    augmentedElements[rowIndex][pivotIndex] =
+                            BigDecimal.ZERO;
+                }
+            }
+
+            Matrix inverseMatrix = new Matrix(rowCount, columnCount);
+
+            for (int rowIndex = 0; rowIndex < rowCount; rowIndex++) {
+
+                for (int columnIndex = 0;
+                     columnIndex < columnCount;
+                     columnIndex++) {
+
+                    inverseMatrix.elements[rowIndex][columnIndex] =
+                            augmentedElements[rowIndex]
+                                    [columnIndex + columnCount];
+                }
+            }
+
+            return inverseMatrix;
         }
 
         private void print() {
@@ -466,6 +660,30 @@ public class MatrixProcessing {
                                     .stripTrailingZeros()
                                     .toPlainString()
                     );
+                }
+
+                System.out.println();
+            }
+        }
+
+        private void printRounded(int decimalPlaces) {
+
+            for (int rowIndex = 0; rowIndex < rowCount; rowIndex++) {
+
+                for (int columnIndex = 0;
+                     columnIndex < columnCount;
+                     columnIndex++) {
+
+                    if (columnIndex > 0) {
+                        System.out.print(" ");
+                    }
+
+                    BigDecimal displayedValue =
+                            elements[rowIndex][columnIndex]
+                                    .setScale(decimalPlaces, RoundingMode.DOWN)
+                                    .stripTrailingZeros();
+
+                    System.out.print(displayedValue.toPlainString());
                 }
 
                 System.out.println();
