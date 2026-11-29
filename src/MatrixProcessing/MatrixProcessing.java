@@ -12,17 +12,13 @@ public class MatrixProcessing {
         Scanner scanner = new Scanner(System.in);
         scanner.useLocale(Locale.US);
 
-        Matrix firstMatrix = Matrix.readFrom(scanner);
-        Matrix secondMatrix = Matrix.readFrom(scanner);
+        Matrix matrix = Matrix.readFrom(scanner);
 
-        if (!firstMatrix.hasSameDimensions(secondMatrix)) {
-            System.out.println("ERROR");
-            return;
-        }
+        BigDecimal constant = scanner.nextBigDecimal();
 
-        Matrix sumMatrix = firstMatrix.add(secondMatrix);
+        Matrix resultMatrix = matrix.multiplyByConstant(constant);
 
-        sumMatrix.print();
+        resultMatrix.print();
     }
 
     private static class Matrix {
@@ -72,6 +68,21 @@ public class MatrixProcessing {
                     resultMatrix.elements[rowIndex][columnIndex] =
                             elements[rowIndex][columnIndex]
                                     .add(otherMatrix.elements[rowIndex][columnIndex]);
+                }
+            }
+
+            return resultMatrix;
+        }
+
+        private Matrix multiplyByConstant(BigDecimal constant) {
+
+            Matrix resultMatrix = new Matrix(rowCount, columnCount);
+
+            for (int rowIndex = 0; rowIndex < rowCount; rowIndex++) {
+                for (int columnIndex = 0; columnIndex < columnCount; columnIndex++) {
+
+                    resultMatrix.elements[rowIndex][columnIndex] =
+                            elements[rowIndex][columnIndex].multiply(constant);
                 }
             }
 
