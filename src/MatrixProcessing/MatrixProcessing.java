@@ -29,6 +29,8 @@ public class MatrixProcessing {
 
                 case 4 -> transposeMatrix(scanner);
 
+                case 5 -> calculateMatrixDeterminant(scanner);
+
                 case 0 -> {
                     return;
                 }
@@ -46,6 +48,7 @@ public class MatrixProcessing {
         System.out.println("2. Multiply matrix by a constant");
         System.out.println("3. Multiply matrices");
         System.out.println("4. Transpose matrix");
+        System.out.println("5. Calculate a determinant");
         System.out.println("0. Exit");
     }
 
@@ -131,6 +134,23 @@ public class MatrixProcessing {
         Matrix resultMatrix = matrix.transpose(transposeType);
 
         printResult(resultMatrix);
+    }
+
+    private static void calculateMatrixDeterminant(Scanner scanner) {
+
+        Matrix matrix = Matrix.readFrom(scanner, "");
+
+        if (!matrix.isSquare()) {
+            System.out.println("The operation cannot be performed.");
+            return;
+        }
+
+        BigDecimal determinant = matrix.calculateDeterminant();
+
+        System.out.println("The result is:");
+        System.out.println(
+                determinant.stripTrailingZeros().toPlainString()
+        );
     }
 
     private static void printResult(Matrix resultMatrix) {
@@ -347,6 +367,86 @@ public class MatrixProcessing {
             }
 
             return resultMatrix;
+        }
+
+        private BigDecimal calculateDeterminant() {
+
+            BigDecimal[][] workingElements =
+                    new BigDecimal[rowCount][columnCount];
+
+            for (int rowIndex = 0; rowIndex < rowCount; rowIndex++) {
+                workingElements[rowIndex] = elements[rowIndex].clone();
+            }
+
+            BigDecimal previousPivot = BigDecimal.ONE;
+            int determinantSign = 1;
+
+            for (int pivotIndex = 0; pivotIndex < rowCount - 1; pivotIndex++) {
+
+                if (workingElements[pivotIndex][pivotIndex]
+                        .compareTo(BigDecimal.ZERO) == 0) {
+
+                    int replacementRow = pivotIndex + 1;
+
+                    while (replacementRow < rowCount
+                            && workingElements[replacementRow][pivotIndex]
+                            .compareTo(BigDecimal.ZERO) == 0) {
+
+                        replacementRow++;
+                    }
+
+                    if (replacementRow == rowCount) {
+                        return BigDecimal.ZERO;
+                    }
+
+                    BigDecimal[] temporaryRow = workingElements[pivotIndex];
+
+                    workingElements[pivotIndex] =
+                            workingElements[replacementRow];
+
+                    workingElements[replacementRow] = temporaryRow;
+
+                    determinantSign *= -1;
+                }
+
+                BigDecimal pivot = workingElements[pivotIndex][pivotIndex];
+
+                for (int rowIndex = pivotIndex + 1;
+                     rowIndex < rowCount;
+                     rowIndex++) {
+
+                    for (int columnIndex = pivotIndex + 1;
+                         columnIndex < columnCount;
+                         columnIndex++) {
+
+                        BigDecimal numerator =
+                                workingElements[rowIndex][columnIndex]
+                                        .multiply(pivot)
+                                        .subtract(
+                                                workingElements[rowIndex][pivotIndex]
+                                                        .multiply(
+                                                                workingElements[pivotIndex][columnIndex]
+                                                        )
+                                        );
+
+                        workingElements[rowIndex][columnIndex] =
+                                numerator.divide(previousPivot);
+                    }
+
+                    workingElements[rowIndex][pivotIndex] = BigDecimal.ZERO;
+                }
+
+                previousPivot = pivot;
+            }
+
+            BigDecimal determinant =
+                    workingElements[rowCount - 1][columnCount - 1];
+
+            if (determinantSign < 0) {
+                determinant = determinant.negate();
+            }
+
+            return determinant;
         }
 
         private void print() {
