@@ -27,6 +27,8 @@ public class MatrixProcessing {
 
                 case 3 -> multiplyMatrices(scanner);
 
+                case 4 -> transposeMatrix(scanner);
+
                 case 0 -> {
                     return;
                 }
@@ -43,6 +45,7 @@ public class MatrixProcessing {
         System.out.println("1. Add matrices");
         System.out.println("2. Multiply matrix by a constant");
         System.out.println("3. Multiply matrices");
+        System.out.println("4. Transpose matrix");
         System.out.println("0. Exit");
     }
 
@@ -88,10 +91,60 @@ public class MatrixProcessing {
         printResult(resultMatrix);
     }
 
+    private static void transposeMatrix(Scanner scanner) {
+
+        System.out.println("1. Main diagonal");
+        System.out.println("2. Side diagonal");
+        System.out.println("3. Vertical line");
+        System.out.println("4. Horizontal line");
+
+        System.out.print("Your choice: ");
+        int transposeChoice = scanner.nextInt();
+
+        TransposeType transposeType;
+
+        switch (transposeChoice) {
+
+            case 1 -> transposeType = TransposeType.MAIN_DIAGONAL;
+
+            case 2 -> transposeType = TransposeType.SIDE_DIAGONAL;
+
+            case 3 -> transposeType = TransposeType.VERTICAL_LINE;
+
+            case 4 -> transposeType = TransposeType.HORIZONTAL_LINE;
+
+            default -> {
+                System.out.println("Invalid choice.");
+                return;
+            }
+        }
+
+        Matrix matrix = Matrix.readFrom(scanner, "");
+
+        if (transposeType == TransposeType.SIDE_DIAGONAL
+                && !matrix.isSquare()) {
+
+            System.out.println("The operation cannot be performed.");
+            return;
+        }
+
+        Matrix resultMatrix = matrix.transpose(transposeType);
+
+        printResult(resultMatrix);
+    }
+
     private static void printResult(Matrix resultMatrix) {
 
         System.out.println("The result is:");
         resultMatrix.print();
+    }
+
+    private enum TransposeType {
+
+        MAIN_DIAGONAL,
+        SIDE_DIAGONAL,
+        VERTICAL_LINE,
+        HORIZONTAL_LINE
     }
 
     private static class Matrix {
@@ -109,11 +162,15 @@ public class MatrixProcessing {
 
         private static Matrix readFrom(Scanner scanner, String matrixName) {
 
+            String sizePrompt = matrixName.isEmpty()
+                    ? "Enter matrix size: "
+                    : "Enter size of " + matrixName + " matrix: ";
+
             String namePrefix = matrixName.isEmpty()
                     ? ""
                     : matrixName + " ";
 
-            System.out.print("Enter size of " + namePrefix + "matrix: ");
+            System.out.print(sizePrompt);
 
             int rowCount = scanner.nextInt();
             int columnCount = scanner.nextInt();
@@ -143,6 +200,11 @@ public class MatrixProcessing {
         private boolean canBeMultipliedWith(Matrix otherMatrix) {
 
             return columnCount == otherMatrix.rowCount;
+        }
+
+        private boolean isSquare() {
+
+            return rowCount == columnCount;
         }
 
         private Matrix add(Matrix otherMatrix) {
@@ -180,7 +242,8 @@ public class MatrixProcessing {
 
         private Matrix multiply(Matrix otherMatrix) {
 
-            Matrix resultMatrix = new Matrix(rowCount, otherMatrix.columnCount);
+            Matrix resultMatrix =
+                    new Matrix(rowCount, otherMatrix.columnCount);
 
             for (int rowIndex = 0; rowIndex < rowCount; rowIndex++) {
 
@@ -205,11 +268,94 @@ public class MatrixProcessing {
             return resultMatrix;
         }
 
+        private Matrix transpose(TransposeType transposeType) {
+
+            Matrix resultMatrix;
+
+            switch (transposeType) {
+
+                case MAIN_DIAGONAL -> {
+
+                    resultMatrix = new Matrix(columnCount, rowCount);
+
+                    for (int rowIndex = 0; rowIndex < rowCount; rowIndex++) {
+
+                        for (int columnIndex = 0;
+                             columnIndex < columnCount;
+                             columnIndex++) {
+
+                            resultMatrix.elements[columnIndex][rowIndex] =
+                                    elements[rowIndex][columnIndex];
+                        }
+                    }
+                }
+
+                case SIDE_DIAGONAL -> {
+
+                    resultMatrix = new Matrix(rowCount, columnCount);
+
+                    for (int rowIndex = 0; rowIndex < rowCount; rowIndex++) {
+
+                        for (int columnIndex = 0;
+                             columnIndex < columnCount;
+                             columnIndex++) {
+
+                            resultMatrix.elements[rowCount - 1 - columnIndex]
+                                    [columnCount - 1 - rowIndex] =
+                                    elements[rowIndex][columnIndex];
+                        }
+                    }
+                }
+
+                case VERTICAL_LINE -> {
+
+                    resultMatrix = new Matrix(rowCount, columnCount);
+
+                    for (int rowIndex = 0; rowIndex < rowCount; rowIndex++) {
+
+                        for (int columnIndex = 0;
+                             columnIndex < columnCount;
+                             columnIndex++) {
+
+                            resultMatrix.elements[rowIndex]
+                                    [columnCount - 1 - columnIndex] =
+                                    elements[rowIndex][columnIndex];
+                        }
+                    }
+                }
+
+                case HORIZONTAL_LINE -> {
+
+                    resultMatrix = new Matrix(rowCount, columnCount);
+
+                    for (int rowIndex = 0; rowIndex < rowCount; rowIndex++) {
+
+                        for (int columnIndex = 0;
+                             columnIndex < columnCount;
+                             columnIndex++) {
+
+                            resultMatrix.elements[rowCount - 1 - rowIndex]
+                                    [columnIndex] =
+                                    elements[rowIndex][columnIndex];
+                        }
+                    }
+                }
+
+                default -> throw new IllegalArgumentException(
+                        "Unknown transpose type."
+                );
+            }
+
+            return resultMatrix;
+        }
+
         private void print() {
 
             for (int rowIndex = 0; rowIndex < rowCount; rowIndex++) {
 
-                for (int columnIndex = 0; columnIndex < columnCount; columnIndex++) {
+                for (int columnIndex = 0;
+                     columnIndex < columnCount;
+                     columnIndex++) {
 
                     if (columnIndex > 0) {
                         System.out.print(" ");
